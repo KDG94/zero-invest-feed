@@ -29,14 +29,21 @@ for z in 'go':ck(z not in D or(num(D[z]) and abs(D[z])<25),z+': 등락률 숫자
 for e in D.get('sx',[]):ck(e.get('k') in SX and e.get('v') in(-2,-1,1,2) and isinstance(e.get('w'),str) and 0<len(e['w'])<=40,f'sx: {e}')
 ck(len({e.get('k') for e in D.get('sx',[])})==len(D.get('sx',[])),'sx: 같은 업종이 두 번')
 ck(len(D.get('say',''))<=90,'say: 90자 이내')
+KEY=set(SX)
+for k,v in D.get('r',{}).items():ck(k in KEY and isinstance(v,list) and len(v)==2 and num(v[0]) and abs(v[0])<=30 and isinstance(v[1],str) and 0<len(v[1])<=60,f'r: {k} {v} ([등락률, 근거로 삼은 업종 지수나 종목 이름])')
+for k,n in (('usemi','u의 s'),('gold','g'),('oil','o')):ck(k not in D.get('r',{}),f'r: {k}는 {n}로 넣는다')
+p=D.get('pts',[]);ck(isinstance(p,list) and len(p)<=3 and all(isinstance(x,str) and 0<len(x)<=200 for x in p),'pts: 200자 이내 문장 3개까지')
+if 'les' in D:ck(isinstance(D['les'],dict) and all(isinstance(D['les'].get(z),str) and 0<len(D['les'][z])<=n for z,n in(('t',50),('b',390))),'les: {t 제목, b 본문 390자 이내}')
+if 'qz' in D:
+    z=D['qz'];ck(isinstance(z,dict) and isinstance(z.get('q'),str) and isinstance(z.get('w'),str) and isinstance(z.get('o'),list) and len(z['o'])==3 and all(isinstance(x,str) and x for x in z['o']) and z.get('a') in(0,1,2),'qz: {q 질문, o 보기 3개, a 정답 번호 0~2, w 해설}')
 for i in D.get('issues',[]):ck(all(isinstance(i.get(z),str) for z in 'tbs') and i['s'].startswith('https://') and len(i['b'])<=300,f"issues: {i.get('t')}")
-ck(set(D)<=set('d k q x u g o sx say issues'.split()),'모르는 항목: '+','.join(set(D)-set('d k q x u g o sx say issues'.split())))
+ck(set(D)<=set('d k q x u g o r sx say issues pts les qz'.split()),'모르는 항목: '+','.join(set(D)-set('d k q x u g o r sx say issues pts les qz'.split())))
 E=json.load(open(sys.argv[2],encoding='utf8')) if len(sys.argv)>2 else F.get('ev',[])
 for e in E:ck(all(isinstance(e.get(z),str) for z in('d','st','t','b')) and all(s in SEC for s in e.get('up',[])+e.get('dn',[])),f"ev: {e.get('t')}")
 ck(not BRAND.search(json.dumps([D,E],ensure_ascii=False)),'ETF 상품 이름이 들어 있음(공개 저장소라 넣지 않는다)')
 if bad:print('넣지 않았습니다:');[print(' -',b) for b in bad];sys.exit(1)
 if L['d']==D['d']:F['days'][-1]=D
 else:F['days'].append(D)
-for x in F['days'][:-5]:x.pop('say',None);x.pop('issues',None)
+for x in F['days'][:-5]:[x.pop(z,None) for z in('say','issues','pts','les','qz')]
 F['ev']=E;F['at']=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(hours=9)).strftime('%Y-%m-%d %H:%M')
 json.dump(F,open('feed.json','w',encoding='utf8'),ensure_ascii=False,indent=1);print('넣었습니다:',D['d'],'모두',len(F['days']),'일')
